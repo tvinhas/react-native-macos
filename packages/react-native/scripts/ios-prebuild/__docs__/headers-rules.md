@@ -8,7 +8,7 @@ scripts under `scripts/ios-prebuild/`:
 | Script                 | Role                                                                                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `headers-inventory.js` | **Discover + classify** every shipped header (the facts)                                                                                                      |
-| `headers-spec.js`      | **The rules** (R1–R11) — turns the inventory into a layout plan + module maps                                                                                 |
+| `headers-spec.js`      | **The rules** (R1–R12) — turns the inventory into a layout plan + module maps                                                                                 |
 | `headers-compose.js`   | **Emit** — projects the plan into `React.xcframework` and `ReactNativeHeaders.xcframework`                                                                    |
 | `headers-verify.js`    | **Gate** — generator-time verification: include-health ratchet, structural byte-compare, consumer-shaped compile smokes (runs in the prebuild CI compose job) |
 
@@ -35,7 +35,7 @@ everything else. No overlay, no include rewriting, no consumer flags.
 podspecs ──► headers-inventory.js ──► inventory (facts per header)
                                           │
                                           ▼
-                              headers-spec.js  (rules R1–R10)
+                              headers-spec.js  (rules R1–R12)
                                           │  plan: what goes where + module maps
                                           ▼
                               headers-compose.js (emission)
@@ -233,6 +233,29 @@ textual home; else the R5-module namespaced form), and every other spelling is
 emitted as a one-line redirect shim (`#import <owner>`). Shims that are
 namespace-module members are fine: they import the owning module, so
 declarations stay single-owned.
+
+**R12 — a namespace module's own umbrella is an `exclude header` of module
+`React`.** The C++ stable API ships one umbrella per module, physically nested
+inside it (`ReactCommon/react/debug/React/Debug.h`), so its natural path is
+`React/Debug.h` and R1 hoists it into the framework. **ReactNativeHeaders is the
+lower layer** — `React.framework` imports it (`RCTCallInvoker.h` →
+`<ReactCommon/CallInvoker.h>`). A framework header that belongs to module
+`React` makes every `#include <React/X.h>` inside a lowercase-namespace header
+an import of module `React`, closing a cycle:
+
+```text
+React -> ReactNativeHeaders_react -> React
+```
+
+Found empirically: `react/timing/primitives.h` -> `<React/Debug.h>`. The React
+module map therefore lists each of these umbrellas as `exclude header`, so it is
+included textually and creates no module edge. They cannot ship in
+ReactNativeHeaders instead: a `React/` dir next to `react/` in one `Headers/`
+root merges with it on a case-insensitive filesystem, and every `<react/...>`
+include then warns with `-Wnonportable-include-path` (or does not resolve on a
+case-sensitive one). `planFromInventory` fails closed if one ever becomes a
+modular candidate, since it would then join the umbrella and bring the cycle
+back.
 
 ## Stage 3 — Emission (headers-compose.js)
 

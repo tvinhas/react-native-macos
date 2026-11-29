@@ -6,7 +6,7 @@
  */
 
 #import <React/RCTUIKit.h> // [macOS]
-#import <react/renderer/components/view/ViewProps.h>
+#import <React/View.h>
 
 NS_ASSUME_NONNULL_BEGIN
 

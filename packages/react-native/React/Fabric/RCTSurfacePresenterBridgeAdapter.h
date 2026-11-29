@@ -6,9 +6,9 @@
  */
 
 #import <Foundation/Foundation.h>
-#import <ReactCommon/RuntimeExecutor.h>
 #import <React/RCTUIKit.h> // [macOS]
-#import <react/utils/ContextContainer.h>
+#import <React/RuntimeExecutor.h>
+#import <React/Utils.h>
 
 NS_ASSUME_NONNULL_BEGIN
 

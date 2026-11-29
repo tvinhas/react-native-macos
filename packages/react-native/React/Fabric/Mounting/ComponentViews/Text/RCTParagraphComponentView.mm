@@ -37,7 +37,7 @@ using namespace facebook::react;
 
 @interface RCTTextLayoutManager (RCTParagraphComponentViewPrivate)
 
-- (CGRect)drawingFrameForAttributedString:(facebook::react::AttributedString)attributedString
+- (CGRect)drawingFrameForAttributedString:(const facebook::react::AttributedString &)attributedString
                       paragraphAttributes:(facebook::react::ParagraphAttributes)paragraphAttributes
                                     frame:(CGRect)frame
                            containerFrame:(CGRect *)containerFrame;
@@ -91,6 +91,16 @@ static BOOL RCTAttributedStringHasLinkFragment(const AttributedString &attribute
   return NO;
 }
 #endif // macOS]
+
+static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributedString)
+{
+  for (const auto &fragment : attributedString.getFragments()) {
+    if (fragment.isAttachment()) {
+      return YES;
+    }
+  }
+  return NO;
+}
 
 #pragma mark - RCTParagraphTextView (default, non-selectable) // [macOS]
 
@@ -247,9 +257,23 @@ static BOOL RCTAttributedStringHasLinkFragment(const AttributedString &attribute
 
 - (void)updateState:(const State::Shared &)state oldState:(const State::Shared &)oldState
 {
-  _textView.state = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state);
-  [_textView setNeedsDisplay];
-  [self setNeedsLayout];
+  auto newState = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state);
+  // A relayout yields a new state even for unchanged text (the attributed
+  // string records fragment layout metrics); redraw only when content or
+  // paragraph attributes changed. Attachments are sized from those metrics.
+  BOOL needsDisplay = YES;
+  if (newState && _textView.state) {
+    const auto &newData = newState->getData();
+    // Compare with the state the view last drew, which recycling can make differ from `oldState`.
+    const auto &oldData = _textView.state->getData();
+    needsDisplay = !newData.attributedString.isContentEqual(oldData.attributedString) ||
+        newData.paragraphAttributes != oldData.paragraphAttributes ||
+        RCTAttributedStringHasAttachments(newData.attributedString);
+  }
+  _textView.state = newState;
+  if (needsDisplay) {
+    [_textView setNeedsDisplay];
+  }
 
   if (_selectableTextView) {
     [self updateSelectableTextStorage];
@@ -263,6 +287,14 @@ static BOOL RCTAttributedStringHasLinkFragment(const AttributedString &attribute
     const auto &oldData = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(oldState)->getData();
     if (!newData.attributedString.isContentEqual(oldData.attributedString)) {
 #if !TARGET_OS_OSX // [macOS]
+      // Changes inside a hidden subtree must not interrupt VoiceOver on visible content.
+      UIView *view = self;
+      while (view != nil) {
+        if (view.accessibilityElementsHidden) {
+          return;
+        }
+        view = view.superview;
+      }
       UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
 #else // [macOS
       NSAccessibilityPostNotification(self, NSAccessibilityLayoutChangedNotification);
@@ -275,28 +307,32 @@ static BOOL RCTAttributedStringHasLinkFragment(const AttributedString &attribute
            oldLayoutMetrics:(const LayoutMetrics &)oldLayoutMetrics
 {
   // [macOS] A paragraph that only moved draws the same pixels, and its layer
-  // moves with it. A redraw lays the whole text out again on the main thread
-  // (RCTTextLayoutManager builds a fresh NSTextStorage for every draw), so a
-  // list shifting by one row (new mail above, a row archived) re-laid out
-  // every text below it. Redraw only when something other than the origin
-  // changed: size, insets, scale, font multiplier, direction, display.
+  // moves with it. Redraw only when something other than the origin changed:
+  // size, insets, scale, font multiplier, direction, display.
   LayoutMetrics movedOnly = layoutMetrics;
   movedOnly.frame.origin = _layoutMetrics.frame.origin;
-  const BOOL needsRedraw = !(movedOnly == _layoutMetrics);
+  const BOOL needsDisplay = !(movedOnly == _layoutMetrics);
   // macOS]
 
   // Using stored `_layoutMetrics` as `oldLayoutMetrics` here to avoid
   // re-applying individual sub-values which weren't changed.
   [super updateLayoutMetrics:layoutMetrics oldLayoutMetrics:_layoutMetrics];
   _textView.layoutMetrics = _layoutMetrics;
-  _textLayoutFrame = RCTCGRectFromRect(_layoutMetrics.getContentFrame());
-  if (needsRedraw) { // [macOS]
+  if (needsDisplay) {
     [_textView setNeedsDisplay];
-  } // [macOS]
-  [self setNeedsLayout];
-
+  }
+#if TARGET_OS_OSX // [macOS
   if (_selectableTextView) {
     [self updateSelectableTextStorage];
+  }
+#endif // macOS]
+}
+
+- (void)finalizeUpdates:(RNComponentViewUpdateMask)updateMask
+{
+  [super finalizeUpdates:updateMask];
+  if ((updateMask & (RNComponentViewUpdateMaskState | RNComponentViewUpdateMaskLayoutMetrics)) != 0) {
+    [self _updateTextViewFrame];
   }
 }
 
@@ -310,17 +346,25 @@ static BOOL RCTAttributedStringHasLinkFragment(const AttributedString &attribute
   _accessibilityProvider = nil;
 }
 
-- (void)layoutSubviews
+- (void)_updateTextViewFrame
 {
   [super layoutSubviews];
 
-  if (_selectableTextView) { // [macOS
+#if TARGET_OS_OSX // [macOS
+  if (_selectableTextView) {
     _selectableTextView.frame = self.bounds;
     return;
-  } // macOS]
-
+  }
+#endif // macOS]
   CGRect textViewFrame = self.bounds;
   CGRect drawingFrame = RCTCGRectFromRect(_layoutMetrics.getContentFrame());
+
+  // Lay out the text in the size the paragraph has in the shadow tree rather than in the current frame, which
+  // LayoutAnimation interpolates. Otherwise, line breaks change on every frame and words jump between lines.
+  // The text view clips the text to the current bounds.
+  if (_textView.state) {
+    drawingFrame.size = RCTCGSizeFromSize(_textView.state->getData().layoutSize);
+  }
 
   if (ReactNativeFeatureFlags::enableIOSCompressedTextFrameAdjustment() && _textView.state &&
       drawingFrame.size.height > 0) {

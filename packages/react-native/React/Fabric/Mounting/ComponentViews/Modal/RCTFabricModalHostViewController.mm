@@ -55,6 +55,7 @@
 #endif
 }
 
+#if !TARGET_OS_TV
 - (void)captureStatusBarAppearance
 {
 #if TARGET_OS_IOS // [macOS] [visionOS]

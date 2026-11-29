@@ -40,27 +40,27 @@ jobs:
       # release/ artifact slots together (and `--download skip` refuses an
       # incomplete slot). Please don't "optimise" this down to one flavor.
       - name: Download ReactCore (Debug)
-        uses: actions/download-artifact@v7
+        uses: ./.github/actions/download-artifact
         with:
           name: ReactCoreDebug.xcframework.tar.gz
           path: /tmp/rc-debug
       - name: Download ReactCore (Release)
-        uses: actions/download-artifact@v7
+        uses: ./.github/actions/download-artifact
         with:
           name: ReactCoreRelease.xcframework.tar.gz
           path: /tmp/rc-release
       - name: Download ReactNativeDependencies (Debug)
-        uses: actions/download-artifact@v7
+        uses: ./.github/actions/download-artifact
         with:
           name: ReactNativeDependenciesDebug.xcframework.tar.gz
           path: /tmp/deps-debug
       - name: Download ReactNativeDependencies (Release)
-        uses: actions/download-artifact@v7
+        uses: ./.github/actions/download-artifact
         with:
           name: ReactNativeDependenciesRelease.xcframework.tar.gz
           path: /tmp/deps-release
       - name: Download React Native package
-        uses: actions/download-artifact@v7
+        uses: ./.github/actions/download-artifact
         with:
           name: react-native-package
           path: /tmp/react-native-tmp
@@ -105,11 +105,11 @@ jobs:
             echo "::error::spm add did not inject SwiftPM: $XCODE_PROJECT/.spm-injected.json is missing"
             exit 1
           fi
-          if [[ -f Podfile ]] && grep -q 'use_react_native!' Podfile; then
-            echo "::error::spm add --deintegrate left use_react_native! in the Podfile"
+          if grep -q 'Pods-' "$XCODE_PROJECT/project.pbxproj"; then
+            echo "::error::spm add --deintegrate left CocoaPods references in $XCODE_PROJECT"
             exit 1
           fi
-          echo "SwiftPM injected in place; Podfile de-integrated."
+          echo "SwiftPM injected in place; CocoaPods de-integrated."
       - name: Build ${{ env.XCODE_SCHEME }} (${{ matrix.flavor }})
         shell: bash
         working-directory: ${{ env.APP_IOS_DIR }}

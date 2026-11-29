@@ -22,9 +22,7 @@
 #import "RCTLayoutAnimation.h"
 #import "RCTLayoutAnimationGroup.h"
 #import "RCTLog.h"
-#import "RCTModuleData.h"
 #import "RCTModuleMethod.h"
-#import "RCTProfile.h"
 #if !TARGET_OS_OSX // [macOS]
 #import "RCTScrollableProtocol.h"
 #endif // [macOS]
@@ -227,15 +225,6 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
 
 @end
 
-@implementation RCTBridge (RCTUIManager)
-
-- (RCTUIManager *)uiManager
-{
-  return [self moduleForClass:[RCTUIManager class]];
-}
-
-@end
-
 RCTPlatformView *RCTPaperViewOrCurrentView(RCTPlatformView *view) // [macOS]
 {
   if ([view respondsToSelector:@selector(paperView)]) {
@@ -251,8 +240,7 @@ RCTPlatformView *RCTPaperViewOrCurrentView(RCTPlatformView *view) // [macOS]
 
 - (instancetype)initWithUIManager:(RCTUIManager *)uiManager andRegistry:(NSDictionary<NSNumber *, RCTPlatformView *> *)registry // [macOS]
 {
-  self = [super init];
-  if (self) {
+  if (self = [super init]) {
     _uiManager = uiManager;
     _registry = registry;
   }

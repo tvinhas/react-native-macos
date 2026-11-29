@@ -243,6 +243,31 @@ describe('planInjection', () => {
     expect(planInjection(text, {}).ok).toBe(true);
   });
 
+  it('refuses GCC_PREPROCESSOR_DEFINITIONS without $(inherited) when C++ stable API macros are opted in', () => {
+    const plan = planInjection(
+      withAppSetting('GCC_PREPROCESSOR_DEFINITIONS = "MY_FLAG=1";'),
+      {cxxApiDefines: ['RN_STRICT_API']},
+    );
+    expect(plan.ok).toBe(false);
+    expect(plan.reason).toContain(
+      'GCC_PREPROCESSOR_DEFINITIONS (Debug, Release)',
+    );
+  });
+
+  it('accepts GCC_PREPROCESSOR_DEFINITIONS without $(inherited) when no C++ stable API macro is opted in, as the xcconfig sets none', () => {
+    const text = withAppSetting('GCC_PREPROCESSOR_DEFINITIONS = "MY_FLAG=1";');
+    expect(planInjection(text, {}).ok).toBe(true);
+    expect(planInjection(text, {cxxApiDefines: []}).ok).toBe(true);
+  });
+
+  it('accepts GCC_PREPROCESSOR_DEFINITIONS that keeps $(inherited) when C++ stable API macros are opted in', () => {
+    const plan = planInjection(
+      withAppSetting('GCC_PREPROCESSOR_DEFINITIONS = "DEBUG=1 $(inherited)";'),
+      {cxxApiDefines: ['RN_STRICT_API']},
+    );
+    expect(plan.ok).toBe(true);
+  });
+
   it.each([
     ['a scalar', '"$(inherited) $(SRCROOT)/Vendor"'],
     [
@@ -571,6 +596,7 @@ describe('injectSpmIntoPbxproj — Tier 2 (build settings + phase)', () => {
         ['Debug', 'Release'],
         RN_PATH,
         TEST_FRAMEWORKS,
+        [],
       ),
     );
   });

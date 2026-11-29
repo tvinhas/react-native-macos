@@ -7,9 +7,10 @@
 
 #import <vector>
 
+#import <React/Graphics.h>
 #import <React/RCTBorderDrawing.h>
 #import <React/RCTDefines.h>
-#import <React/RCTUIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import <react/renderer/graphics/BoxShadow.h>
 
 RCT_EXTERN CALayer *RCTGetBoxShadowLayer(

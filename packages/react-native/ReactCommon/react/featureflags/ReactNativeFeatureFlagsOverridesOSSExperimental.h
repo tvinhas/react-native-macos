@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<5c7271fe5fcdd90f61a5a07772b820e5>>
+ * @generated SignedSource<<7ab782a8fdd8d14812708959ed8eb11f>>
  */
 
 /**
@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <react/cxxstableapi/UmbrellaGuard.h>
+#include <react/cxxstableapi/PrivateGuard.h>
 
 #include <react/featureflags/ReactNativeFeatureFlagsOverridesOSSCanary.h>
 
@@ -29,15 +29,19 @@ class ReactNativeFeatureFlagsOverridesOSSExperimental : public ReactNativeFeatur
  public:
     ReactNativeFeatureFlagsOverridesOSSExperimental() = default;
 
+  bool disableIdleEventDispatchFrameCallbackRearmAndroid() override {
+    return true;
+  }
+
+  bool disableIdleMountItemFrameCallbackRearmAndroid() override {
+    return true;
+  }
+
   bool enableFlexboxAutoMinSizeInStrictMode() override {
     return true;
   }
 
   bool preventShadowTreeCommitExhaustion() override {
-    return true;
-  }
-
-  bool useSharedAnimatedBackend() override {
     return true;
   }
 };

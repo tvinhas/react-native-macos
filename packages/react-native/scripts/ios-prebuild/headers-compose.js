@@ -217,7 +217,7 @@ function emitReactFrameworkHeaders(
     fs.mkdirSync(path.join(fwk, 'Modules'), {recursive: true});
     fs.writeFileSync(
       path.join(fwk, 'Modules', 'module.modulemap'),
-      renderReactModuleMap(plan.privateReactHeaders),
+      renderReactModuleMap(plan.privateReactHeaders, plan.excludedReactHeaders),
     );
     if (privacyManifest != null) {
       fs.writeFileSync(
@@ -298,7 +298,10 @@ function buildReactNativeHeadersXcframework(
   }
   fs.writeFileSync(
     path.join(stage, 'module.modulemap'),
-    renderNamespaceModuleMap(plan.namespaceModules),
+    renderNamespaceModuleMap(
+      plan.namespaceModules,
+      plan.textualNamespaceHeaders,
+    ),
   );
 
   // ---- compose (stub archives + create-xcframework) ----

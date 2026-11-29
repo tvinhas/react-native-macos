@@ -12,6 +12,11 @@
 
 #import <React/RCTBackedTextInputDelegateAdapter.h>
 
+@interface RCTBackedTextViewDelegateAdapter (PendingTextInputEdit)
+- (void)invalidatePendingTextInputEdit;
+- (void)schedulePendingTextInputEditWithRange:(NSRange)range replacementText:(NSString *)replacementText;
+@end
+
 @implementation RCTUITextView {
 #if !TARGET_OS_OSX // [macOS]
   UILabel *_placeholderView;
@@ -473,6 +478,16 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 #endif // macOS]
 }
 
+- (void)rct_invalidatePendingTextInputEdit
+{
+  [_textInputDelegateAdapter invalidatePendingTextInputEdit];
+}
+
+- (void)rct_enqueueTextInputEditWithRange:(NSRange)range replacementText:(NSString *)replacementText
+{
+  [_textInputDelegateAdapter schedulePendingTextInputEditWithRange:range replacementText:replacementText];
+}
+
 // After restoring the previous cursor position, we manually trigger the scroll to the new cursor position (PR 38679).
 - (void)scrollRangeToVisible:(NSRange)range
 {
@@ -517,8 +532,29 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 {
     return nil;
 }
-#endif // macOS]
+#else // [macOS]
+// When scrollEnabled is true, UIKit's caret reveal only scrolls UITextView and not enclosing ScrollViews, so a caret
+// can remain obscured by the keyboard. Therefore we forward the reveal upward to the nearest scrollable ancestor.
+- (void)scrollRectToVisible:(CGRect)rect animated:(BOOL)animated
+{
+  [super scrollRectToVisible:rect animated:animated];
 
+  if (!self.isFirstResponder) {
+    return;
+  }
+
+  UIScrollView *scrollableAncestor = [self nearestScrollableAncestor];
+  if (scrollableAncestor == nil) {
+    return;
+  }
+
+  // Expand the caret height by 4 on top and bottom so it has sufficient padding to avoid touching the keyboard border.
+  // This matches UIKit behavior for UITextView when scrollEnabled is false.
+  CGRect caretRect = [scrollableAncestor convertRect:CGRectInset(rect, 0, -4) fromView:self];
+
+  [scrollableAncestor scrollRectToVisible:caretRect animated:animated];
+}
+#endif // macOS]
 - (void)paste:(id)sender
 {
 #if TARGET_OS_OSX // [macOS
@@ -696,6 +732,15 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
   return [super canPerformAction:action withSender:sender];
 }
 
+// UIKit queries this when the keyboard becomes active, including when the app returns to the
+// foreground. The default implementation calls `canPerformAction:` with `paste:`, which
+// synchronously queries the system pasteboard on the main thread and can hang the app. TextInput
+// only accepts text, so opt out of image paste; text paste is unaffected.
+- (BOOL)supportsImagePaste
+{
+  return NO;
+}
+
 - (void)buildMenuWithBuilder:(id<UIMenuBuilder>)builder
 {
 #if defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 170000 && !TARGET_OS_TV
@@ -813,5 +858,15 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 #endif // [macOS]
 
 #pragma mark - Utility Methods
+
+- (nullable UIScrollView *)nearestScrollableAncestor
+{
+  for (UIView *superview = self.superview; superview != nil; superview = superview.superview) {
+    if ([superview isKindOfClass:[UIScrollView class]] && ((UIScrollView *)superview).isScrollEnabled) {
+      return (UIScrollView *)superview;
+    }
+  }
+  return nil;
+}
 
 @end

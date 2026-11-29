@@ -5,8 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <React/RCTUIKit.h>
-#import <react/renderer/components/view/ViewProps.h>
+#import <React/RCTUIKit.h> // [macOS]
+#import <React/View.h>
 
 NS_ASSUME_NONNULL_BEGIN
 

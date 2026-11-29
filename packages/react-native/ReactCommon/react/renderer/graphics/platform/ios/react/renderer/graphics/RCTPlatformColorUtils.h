@@ -7,7 +7,9 @@
 
 #pragma once
 
-#import <React/RCTUIKit.h>
+#include <react/cxxstableapi/FrameworksGuard.h>
+
+#import <React/RCTUIKit.h> // [macOS]
 #import <vector>
 
 namespace facebook::react {

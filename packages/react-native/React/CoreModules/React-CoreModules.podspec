@@ -47,9 +47,9 @@ Pod::Spec.new do |s|
                                "HEADER_SEARCH_PATHS" => header_search_paths.join(" ")
                              }
   # [macOS Restrict UIKit to iOS and visionOS
-  s.ios.framework = "UIKit" 
-  s.visionos.framework = "UIKit" 
-  s.osx.framework = "Appkit" 
+  s.ios.frameworks = ["UIKit", "Accessibility"]
+  s.visionos.framework = "UIKit"
+  s.osx.framework = "AppKit"
   # macOS]
   s.dependency "RCTTypeSafety", version
   s.dependency "React-Core/CoreModulesHeaders", version

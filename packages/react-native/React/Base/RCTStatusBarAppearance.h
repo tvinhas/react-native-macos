@@ -10,6 +10,7 @@
 #if TARGET_OS_IOS // [macOS] [visionOS]
 #import <UIKit/UIKit.h>
 
+#if !TARGET_OS_TV
 NS_ASSUME_NONNULL_BEGIN
 
 /**

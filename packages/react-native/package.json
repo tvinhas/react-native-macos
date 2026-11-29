@@ -1,6 +1,6 @@
 {
   "name": "react-native-macos",
-  "version": "0.88.1-tvinhas",
+  "version": "0.89.0-rc.3",
   "description": "A framework for building native apps using React",
   "license": "MIT",
   "repository": {
@@ -32,10 +32,7 @@
       "default": "./index.js"
     },
     "./Libraries/*": {
-      "react-native-legacy-deep-imports": [
-        "./types_DEPRECATED/Libraries/*.d.ts",
-        "./Libraries/*.d.ts"
-      ],
+      "react-native-legacy-deep-imports": "./types_DEPRECATED/Libraries/*.d.ts",
       "types": null,
       "default": "./Libraries/*.js"
     },
@@ -82,7 +79,6 @@
     "React-Core.podspec",
     "React-RCTUIKit.podspec",
     "React-Core-prebuilt.podspec",
-    "react-native.config.js",
     "React.podspec",
     "React",
     "!React/Fabric/RCTThirdPartyFabricComponentsProvider.*",
@@ -156,23 +152,23 @@
     }
   },
   "dependencies": {
-    "@react-native-macos/virtualized-lists": "0.88.1-tvinhas",
-    "@react-native/asset-utils": "0.88.1",
-    "@react-native/codegen": "0.88.1",
-    "@react-native/community-cli-plugin": "0.88.1",
-    "@react-native/gradle-plugin": "0.88.1",
-    "@react-native/normalize-colors": "0.88.1",
+    "@react-native-macos/virtualized-lists": "workspace:*",
+    "@react-native/asset-utils": "0.89.0-rc.3",
+    "@react-native/codegen": "0.89.0-rc.3",
+    "@react-native/community-cli-plugin": "0.89.0-rc.3",
+    "@react-native/gradle-plugin": "0.89.0-rc.3",
+    "@react-native/normalize-colors": "0.89.0-rc.3",
     "anser": "^1.4.9",
     "ansi-regex": "^5.0.0",
-    "flow-parser": "0.327.0",
+    "flow-parser": "0.336.0",
     "base64-js": "^1.5.1",
     "flow-enums-runtime": "^0.0.6",
     "hermes-compiler": "260318099.0.8",
     "invariant": "^2.2.4",
-    "memoize-one": "^5.0.0",
-    "metro": "^0.87.1",
-    "metro-runtime": "^0.87.1",
-    "metro-source-map": "^0.87.1",
+    "memoize-one": "^6.0.0",
+    "metro": "^0.88.0",
+    "metro-runtime": "^0.88.0",
+    "metro-source-map": "^0.88.0",
     "micromatch": "^4.0.4",
     "nullthrows": "^1.1.1",
     "pretty-format": "^29.7.0",
@@ -208,9 +204,6 @@
               "unstableRequiresMainQueueSetup": true
             },
             "PlatformConstants": {
-              "unstableRequiresMainQueueSetup": true
-            },
-            "SampleTurboModule": {
               "unstableRequiresMainQueueSetup": true
             },
             "StatusBarManager": {

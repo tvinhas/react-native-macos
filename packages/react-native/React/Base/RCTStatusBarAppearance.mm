@@ -7,12 +7,15 @@
 
 #import "RCTStatusBarAppearance.h"
 
-#if TARGET_OS_IOS // [macOS] [visionOS]
+#if TARGET_OS_IOS && !TARGET_OS_TV // [macOS] [visionOS]
 #import "RCTAssert.h"
 #import "RCTUtils.h"
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static UIStatusBarStyle sStyle = UIStatusBarStyleDefault;
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static BOOL sHidden = NO;
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 static UIStatusBarAnimation sUpdateAnimation = UIStatusBarAnimationNone;
 
 @implementation RCTStatusBarAppearance

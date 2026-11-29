@@ -7,7 +7,6 @@
 
 #import "RCTModalHostViewComponentView.h"
 
-#import <React/RCTBridge+Private.h>
 #import <React/UIView+React.h>
 #import <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
 #import <react/renderer/components/FBReactNativeSpec/Props.h>
@@ -18,9 +17,11 @@
 
 #import "RCTFabricModalHostViewController.h"
 
+#if !TARGET_OS_TV
 @interface RCTFabricModalHostViewController ()
 - (void)captureStatusBarAppearance;
 @end
+#endif
 
 using namespace facebook::react;
 
@@ -165,7 +166,13 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
                      animated:(BOOL)animated
                    completion:(void (^)(void))completion
 {
-  [modalViewController dismissViewControllerAnimated:animated completion:completion];
+  if (modalViewController.presentedViewController) {
+    // Dismissing a controller that is itself presenting only dismisses its child, so dismiss both.
+    UIViewController *presentingViewController = modalViewController.presentingViewController ?: modalViewController;
+    [presentingViewController dismissViewControllerAnimated:animated completion:completion];
+  } else {
+    [modalViewController dismissViewControllerAnimated:animated completion:completion];
+  }
 }
 
 - (void)ensurePresentedOnlyIfNeeded
@@ -175,7 +182,9 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
     [self saveAccessibilityFocusedView];
     self.viewController.presentationController.delegate = self;
     self.viewController.modalInPresentation = _modalInPresentation;
+#if !TARGET_OS_TV
     [self.viewController captureStatusBarAppearance];
+#endif
 
     _isPresented = YES;
     [self presentViewController:self.viewController

@@ -52,6 +52,7 @@ const {
 } = require('./spm-pbxproj');
 const {
   AUTOLINKED_PACKAGE_NAME,
+  CXX_API_DEFINES,
   REACT_CODEGEN_APP_PRODUCTS,
   REACT_CODEGEN_PACKAGE_NAME,
   REACT_CODEGEN_PRODUCTS,
@@ -72,11 +73,12 @@ const path = require('node:path');
 
 /*:: import type {
   FlavoredFrameworkManifestEntry,
+  GitignoreRecord,
   PluginScriptPhase,
   XcframeworkSlice,
 } from './spm-types'; */
 
-const {log} = makeLogger('generate-spm-xcodeproj');
+const {log, warn} = makeLogger('generate-spm-xcodeproj');
 
 // Sidecar inside a USER-OWNED xcodeproj that SPM packages were injected into in
 // place. Records the host project's root UUID + every edit so `spm deinit`
@@ -1217,6 +1219,16 @@ const DEBUG_LIST_SETTINGS = [
   {key: 'SWIFT_ACTIVE_COMPILATION_CONDITIONS', values: ['DEBUG']},
 ];
 
+// The React Native C++ stable API macros the app opted into (CXX_API_DEFINES),
+// defined for the app target's own C++.
+function cxxApiListSettings(
+  cxxApiDefines /*: ReadonlyArray<string> */,
+) /*: Array<{key: string, values: Array<string>}> */ {
+  return cxxApiDefines.length > 0
+    ? [{key: 'GCC_PREPROCESSOR_DEFINITIONS', values: [...cxxApiDefines]}]
+    : [];
+}
+
 /**
  * The generated xcconfig every app configuration in `configNames` is based on:
  * all of the React build settings, shared by every configuration, with the
@@ -1228,6 +1240,7 @@ function generateReactNativeXcconfig(
   configNames /*: ReadonlyArray<string> */,
   reactNativePathFromSrcRoot /*: string */,
   flavoredFrameworks /*: ReadonlyArray<FlavoredFrameworkManifestEntry> */,
+  cxxApiDefines /*: ReadonlyArray<string> */,
 ) /*: string */ {
   const listLine = (key /*: string */, values /*: ReadonlyArray<string> */) =>
     `${key} = ${['$(inherited)', ...values].join(' ')}`;
@@ -1240,7 +1253,11 @@ function generateReactNativeXcconfig(
       'CLANG_CXX_LANGUAGE_STANDARD = c++20',
       `REACT_NATIVE_PATH = ${['$(SRCROOT)', reactNativePathFromSrcRoot].filter(Boolean).join('/')}`,
     ],
-    [...REACT_LIST_SETTINGS, ...frameworkListSettings(flavoredFrameworks)]
+    [
+      ...REACT_LIST_SETTINGS,
+      ...cxxApiListSettings(cxxApiDefines),
+      ...frameworkListSettings(flavoredFrameworks),
+    ]
       .filter(({values}) => values.length > 0)
       .map(({key, values}) => listLine(key, values)),
     [
@@ -1297,6 +1314,7 @@ function buildSettingsRange(
 function listSettingsHidingXcconfig(
   text /*: string */,
   configUuids /*: ReadonlyArray<string> */,
+  cxxApiDefines /*: ReadonlyArray<string> */,
 ) /*: Map<string, Array<string>> */ {
   const hiding /*: Map<string, Array<string>> */ = new Map();
   for (const configUuid of configUuids) {
@@ -1307,6 +1325,7 @@ function listSettingsHidingXcconfig(
     }
     const keys = [
       ...REACT_LIST_SETTINGS,
+      ...cxxApiListSettings(cxxApiDefines),
       ...frameworkListSettings([]),
       ...(flavorForBuildConfiguration(name) === 'debug'
         ? DEBUG_LIST_SETTINGS
@@ -1433,7 +1452,7 @@ function configUsesPods(
  */
 function planInjection(
   text /*: string */,
-  opts /*: {appName?: ?string, appRoot?: ?string, srcRoot?: ?string} */,
+  opts /*: {appName?: ?string, appRoot?: ?string, srcRoot?: ?string, cxxApiDefines?: ReadonlyArray<string>} */,
 ) /*:
   | {ok: true, rootUuid: string, target: {uuid: string, name: string, bodyOpen: number, bodyClose: number}, configUuids: Array<string>, includedByConfigUuids: Array<string>, frameworksPhaseUuid: string, sourcesPhaseUuid: ?string}
   | {ok: false, reason: string} */ {
@@ -1514,7 +1533,11 @@ function planInjection(
         `does not own — ${fix}`,
     };
   }
-  const hiding = listSettingsHidingXcconfig(text, configUuids);
+  const hiding = listSettingsHidingXcconfig(
+    text,
+    configUuids,
+    opts.cxxApiDefines ?? [],
+  );
   if (hiding.size > 0) {
     const listed = [...hiding]
       .map(([key, configs]) => `${key} (${configs.join(', ')})`)
@@ -1589,6 +1612,7 @@ function injectSpmIntoPbxproj(
   generatedSources /*: ReadonlyArray<GeneratedSource> */ = [],
   flavoredFrameworks /*: ReadonlyArray<FlavoredFrameworkManifestEntry> */ = [],
   scriptPhases /*: ReadonlyArray<PluginScriptPhase> */ = [],
+  cxxApiDefines /*: ReadonlyArray<string> */ = [],
 ) /*: {text: string, injectedUuids: Array<string>, createdArrayFields: Array<CreatedArrayField>, xcconfig: XcconfigRecord, generatedFiles: {[string]: string}, generatedSourceUuids: {[string]: Array<string>}, scriptPhaseUuids: {[string]: string}} */ {
   let text = input;
   const mkUuid = (section /*: string */, id /*: string */) =>
@@ -1734,6 +1758,7 @@ function injectSpmIntoPbxproj(
       plan.configUuids.map(uuid => buildConfigurationName(text, uuid)),
       reactNativePaths.fromSrcRoot,
       flavoredFrameworks,
+      cxxApiDefines,
     ),
     [SYNC_AUTOLINKING_SCRIPT_PATH]: generatedScript(
       buildSyncAutolinkingScript(reactNativePaths.fromAppRoot),
@@ -2443,7 +2468,7 @@ function readScriptPhasesManifest(
  */
 function readMarker(
   xcodeprojPath /*: string */,
-) /*: ?{targetUuid?: ?string, generatedSources?: {[string]: Array<string>}, scriptPhases?: {[string]: string}, linkedFrameworks?: Array<{id: string, frameworkName: string}>, artifactsVersionOverride?: ?string, configCommand?: ?Array<string>, buildSettingChanges?: Array<BuildSettingChange>, xcconfig?: XcconfigRecord, createdArrayFields?: Array<CreatedArrayField>, scheme?: {file?: ?string, created?: ?boolean}, ...} */ {
+) /*: ?{targetUuid?: ?string, generatedSources?: {[string]: Array<string>}, scriptPhases?: {[string]: string}, linkedFrameworks?: Array<{id: string, frameworkName: string}>, artifactsVersionOverride?: ?string, configCommand?: ?Array<string>, cxxApiDefines?: unknown, buildSettingChanges?: Array<BuildSettingChange>, xcconfig?: XcconfigRecord, createdArrayFields?: Array<CreatedArrayField>, scheme?: {file?: ?string, created?: ?boolean}, gitignore?: GitignoreRecord, ...} */ {
   const markerPath = path.join(xcodeprojPath, SPM_INJECTED_MARKER);
   try {
     // $FlowFixMe[incompatible-return] JSON.parse returns any
@@ -2696,6 +2721,25 @@ function readPinnedConfigCommand(appRoot /*: string */) /*: ?Array<string> */ {
 }
 
 /**
+ * The React Native C++ stable API macros the last `spm add`/`update` opted into
+ * (CXX_API_DEFINES), as recorded in the injected xcodeproj's
+ * `.spm-injected.json` marker. The build-time `sync` reads them back because
+ * Xcode builds inherit neither the env vars nor the shell that set them. Never
+ * throws; empty when nothing is injected or the marker can't be read, and a
+ * hand-edited marker can only yield known macro names.
+ */
+function readCxxApiDefines(appRoot /*: string */) /*: Array<string> */ {
+  const xcodeprojPath = findInjectedXcodeproj(appRoot);
+  if (xcodeprojPath == null) {
+    return [];
+  }
+  const recorded = readMarker(xcodeprojPath)?.cxxApiDefines;
+  return Array.isArray(recorded)
+    ? CXX_API_DEFINES.filter(name => recorded.includes(name))
+    : [];
+}
+
+/**
  * Union the array fields RN has created across syncs, deduped by container+key.
  *
  * THE CANONICAL STATEMENT of why anything RN created is recorded stickily (the
@@ -2760,7 +2804,7 @@ function linkedReactNativeRoot(
  * when the project can't be safely edited (caller surfaces it; fail-loud).
  */
 function injectSpmIntoExistingXcodeproj(
-  opts /*: {appRoot: string, reactNativeRoot: string, xcodeprojPath: string, appName?: ?string, artifactsVersionOverride?: ?string, configCommand?: ?Array<string>} */,
+  opts /*: {appRoot: string, reactNativeRoot: string, xcodeprojPath: string, appName?: ?string, artifactsVersionOverride?: ?string, configCommand?: ?Array<string>, cxxApiDefines?: ReadonlyArray<string>, gitignoreAppended?: ?GitignoreRecord} */,
 ) /*: {status: 'injected', target: string} | {status: 'refused', reason: string} */ {
   const {appRoot, reactNativeRoot, xcodeprojPath} = opts;
   const pbxprojPath = path.join(xcodeprojPath, 'project.pbxproj');
@@ -2784,6 +2828,7 @@ function injectSpmIntoExistingXcodeproj(
     appName: opts.appName,
     appRoot,
     srcRoot: path.dirname(xcodeprojPath),
+    cxxApiDefines: opts.cxxApiDefines,
   });
   if (!plan.ok) {
     return {status: 'refused', reason: plan.reason};
@@ -2863,6 +2908,7 @@ function injectSpmIntoExistingXcodeproj(
     generatedSources,
     flavoredFrameworks,
     scriptPhases,
+    opts.cxxApiDefines ?? [],
   );
 
   // Before the project, so an open Xcode that reloads it finds them in place.
@@ -2912,6 +2958,18 @@ function injectSpmIntoExistingXcodeproj(
   // the whole marker, this field with it.
   const configCommand = opts.configCommand ?? prevMarker?.configCommand ?? null;
 
+  // `add` passes the lines it appends to .gitignore; `update` passes none and
+  // keeps the record. Without one (an older marker), deinit leaves .gitignore
+  // untouched.
+  const appended = opts.gitignoreAppended;
+  const gitignore /*: ?GitignoreRecord */ =
+    appended == null
+      ? prevMarker?.gitignore
+      : {
+          created: prevMarker?.gitignore?.created === true || appended.created,
+          lines: [...(prevMarker?.gitignore?.lines ?? []), ...appended.lines],
+        };
+
   // Marker: idempotency signal + the exact, reversible record of every edit so
   // `deinit` (removeSpmInjection) can undo precisely what was added.
   writeIfChanged(
@@ -2947,6 +3005,10 @@ function injectSpmIntoExistingXcodeproj(
         })),
         artifactsVersionOverride,
         configCommand,
+        // Read back by readCxxApiDefines for the build-time sync. Not
+        // set-or-preserve like the pins above: every `add`/`update` re-reads
+        // the env vars, so unsetting one turns its macro off.
+        cxxApiDefines: opts.cxxApiDefines ?? [],
         scheme: {
           file: schemeResult.file,
           // Sticky — see mergeCreatedArrayFields for why a later sync cannot
@@ -2955,6 +3017,7 @@ function injectSpmIntoExistingXcodeproj(
             schemeResult.status === 'created' ||
             prevMarker?.scheme?.created === true,
         },
+        gitignore,
       },
       null,
       2,
@@ -3232,6 +3295,7 @@ function removeSpmInjection(
     EMBED_FRAMEWORKS_SCRIPT_PATH,
   ]) {
     fs.rmSync(path.join(appRoot, relPath), {force: true});
+    removeEmptyDirsUpTo(path.dirname(path.join(appRoot, relPath)), appRoot);
   }
 
   // 3. Scheme: delete it if injection created it AND still owns its contents,
@@ -3267,6 +3331,26 @@ function removeSpmInjection(
   return {status: 'removed', target: marker.target};
 }
 
+// Never follows a symlink, which could lead outside `stopAt`. A failure only
+// warns: deinit has more to undo after this.
+function removeEmptyDirsUpTo(dir /*: string */, stopAt /*: string */) {
+  let current = dir;
+  try {
+    const root = fs.realpathSync(stopAt);
+    while (
+      fs.existsSync(current) &&
+      fs.lstatSync(current).isDirectory() &&
+      fs.realpathSync(current).startsWith(root + path.sep) &&
+      fs.readdirSync(current).length === 0
+    ) {
+      fs.rmdirSync(current);
+      current = path.dirname(current);
+    }
+  } catch (e) {
+    warn(`Could not remove the empty directory ${current}: ${e.message}`);
+  }
+}
+
 module.exports = {
   generateXcscheme,
   buildSyncAutolinkingScript,
@@ -3292,6 +3376,7 @@ module.exports = {
   readMarker,
   readArtifactsVersionOverride,
   readPinnedConfigCommand,
+  readCxxApiDefines,
   readScriptPhasesManifest,
   assertPluginFrameworksLinked,
   PluginFrameworkMismatchError,

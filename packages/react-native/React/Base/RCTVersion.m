@@ -22,9 +22,9 @@ NSDictionary* RCTGetReactNativeVersion(void)
   dispatch_once(&onceToken, ^(void){
     __rnVersion = @{
                   RCTVersionMajor: @(0),
-                  RCTVersionMinor: @(88),
-                  RCTVersionPatch: @(1),
-                  RCTVersionPrerelease: [NSNull null],
+                  RCTVersionMinor: @(89),
+                  RCTVersionPatch: @(0),
+                  RCTVersionPrerelease: @"rc.3",
                   };
   });
   return __rnVersion;

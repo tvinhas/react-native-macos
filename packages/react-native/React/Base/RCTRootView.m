@@ -6,26 +6,6 @@
  */
 
 #import "RCTRootView.h"
-#import "RCTRootViewDelegate.h"
-
-#import <objc/runtime.h>
-
-#import "RCTAssert.h"
-#import "RCTBridge+Private.h"
-#import "RCTBridge.h"
-#import "RCTConstants.h"
-#import "RCTDevSettings.h" // [macOS]
-#import "RCTFocusChangeEvent.h" // [macOS]
-// [macOS] remove #import "RCTKeyCommands.h"
-#import "RCTLog.h"
-#import "RCTPerformanceLogger.h"
-#import "RCTProfile.h"
-#import "RCTTouchHandler.h"
-#import "RCTUIManager.h"
-#import "RCTUIManagerUtils.h"
-#import "RCTUtils.h"
-#import "RCTView.h"
-#import "UIView+React.h"
 
 #if __has_include("RCTDevMenu.h") // [macOS
 #import "RCTDevMenu.h"

@@ -60,16 +60,6 @@ type ButtonPropsCore = Readonly<{
   color?: ?ColorValue,
 
   /**
-   * TV preferred focus.
-   *
-   * @platform tv
-   *
-   * @default `false`
-   * @deprecated Use `focusable` instead
-   */
-  hasTVPreferredFocus?: ?boolean,
-
-  /**
    * Designates the next view to receive focus when the user navigates down. See
    * the [Android documentation][android:nextFocusDown].
    *
@@ -245,7 +235,6 @@ const Button: component(
     onPress,
     touchSoundDisabled,
     title,
-    hasTVPreferredFocus,
     nextFocusDown,
     nextFocusForward,
     nextFocusLeft,
@@ -314,8 +303,7 @@ const Button: component(
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
       accessibilityLabel={
-        // $FlowFixMe[sketchy-null-string]
-        ariaLabel || accessibilityLabel
+        ariaLabel != null && ariaLabel !== '' ? ariaLabel : accessibilityLabel
       }
       accessibilityHint={accessibilityHint}
       accessibilityLanguage={accessibilityLanguage}
@@ -323,7 +311,6 @@ const Button: component(
       accessibilityRole={accessibilityRole ?? 'button'} // [macOS]
       accessibilityState={_accessibilityState}
       importantForAccessibility={_importantForAccessibility}
-      hasTVPreferredFocus={hasTVPreferredFocus}
       nextFocusDown={nextFocusDown}
       nextFocusForward={nextFocusForward}
       nextFocusLeft={nextFocusLeft}

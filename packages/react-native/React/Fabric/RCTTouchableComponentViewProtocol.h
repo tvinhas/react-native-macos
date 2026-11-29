@@ -6,7 +6,7 @@
  */
 
 #import <React/RCTUIKit.h> // [macOS]
-#import <react/renderer/components/view/TouchEventEmitter.h>
+#import <React/View.h>
 
 @protocol RCTTouchableComponentViewProtocol <NSObject>
 - (facebook::react::SharedTouchEventEmitter)touchEventEmitterAtPoint:(CGPoint)point;
