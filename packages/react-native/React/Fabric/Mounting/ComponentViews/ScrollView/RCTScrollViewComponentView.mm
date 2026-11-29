@@ -1145,6 +1145,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateContentViewSafeAreaPadding];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)safeAreaInsetsDidChange
 {
   [super safeAreaInsetsDidChange];
@@ -1163,6 +1164,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 {
   [self _updateContentViewSafeAreaPadding];
 }
+#endif // [macOS]
 
 /*
  * Hands the content container the safe area to lay its content out clear of.
@@ -1176,6 +1178,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
  */
 - (void)_updateContentViewSafeAreaPadding
 {
+#if !TARGET_OS_OSX // [macOS]
   if (![_contentView isKindOfClass:[RCTScrollContentViewComponentView class]]) {
     return;
   }
@@ -1206,6 +1209,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
     }
   }
   [(RCTScrollContentViewComponentView *)_contentView setSafeAreaPadding:padding contentInsetAdjustment:contentInset];
+#endif // [macOS]
 }
 
 - (void)_handleScrollEndIfNeeded
@@ -1483,10 +1487,10 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 ///
 /// Call this only when minIndexForVisible > 0. In those cases, we need to skip in-order items, and
 /// sorting allows us to do that.
-- (NSArray<UIView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
+- (NSArray<RCTUIView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
 {
-  NSArray<UIView *> *subviews = _contentView.subviews;
-  return [subviews sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+  NSArray<RCTUIView *> *subviews = _contentView.subviews;
+  return [subviews sortedArrayUsingComparator:^NSComparisonResult(RCTUIView *a, RCTUIView *b) {
     CGFloat offsetA = horizontal ? CGRectGetMinX(a.frame) : CGRectGetMinY(a.frame);
     CGFloat offsetB = horizontal ? CGRectGetMinX(b.frame) : CGRectGetMinY(b.frame);
     if (offsetA != offsetB) {
