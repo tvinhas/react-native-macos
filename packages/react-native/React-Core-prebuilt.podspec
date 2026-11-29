@@ -7,7 +7,7 @@ require "json"
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 version = package['version']
 
-source = ReactNativeCoreUtils.resolve_podspec_source()
+source = ReactNativeCoreUtils.resolve_podspec_source() || { :git => "https://github.com/tvinhas/react-native-macos.git", :tag => "react-native-macos-v#{version}" }
 Pod::Spec.new do |s|
   s.name                   = "React-Core-prebuilt"
   s.version                = version
