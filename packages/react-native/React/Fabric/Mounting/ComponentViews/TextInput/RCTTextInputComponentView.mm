@@ -532,9 +532,11 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
 
   if (_mostRecentEventCount == _state->getData().mostRecentEventCount) {
     NSAttributedString *attributedString = RCTNSAttributedStringFromAttributedStringBox(data.attributedStringBox);
+#if !TARGET_OS_OSX // [macOS]
     if (![attributedString.string isEqualToString:_backedTextInputView.attributedText.string]) {
       [_backedTextInputView rct_invalidatePendingTextInputEdit];
     }
+#endif // [macOS]
     _comingFromJS = YES;
     [self _setAttributedString:attributedString];
     _comingFromJS = NO;
@@ -563,7 +565,9 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
 - (void)prepareForRecycle
 {
   [super prepareForRecycle];
+#if !TARGET_OS_OSX // [macOS]
   [_backedTextInputView rct_invalidatePendingTextInputEdit];
+#endif // [macOS]
   _state.reset();
   _backedTextInputView.attributedText = nil;
   _mostRecentEventCount = 0;
@@ -660,10 +664,12 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
     }
   }
 
+#if !TARGET_OS_OSX // [macOS]
   if (facebook::react::ReactNativeFeatureFlags::deferTextInputTruncationIOS() &&
       _backedTextInputView.markedTextRange != nil) {
     return text;
   }
+#endif // [macOS]
 
   if (props.maxLength < std::numeric_limits<int>::max()) {
     NSInteger allowedLength = props.maxLength - _backedTextInputView.attributedText.string.length + range.length;
@@ -694,6 +700,9 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
 
 - (BOOL)enqueueMaxLengthCorrectionIfNeeded
 {
+#if TARGET_OS_OSX // [macOS
+  return NO;
+#else // macOS]
   if (!facebook::react::ReactNativeFeatureFlags::deferTextInputTruncationIOS() ||
       _backedTextInputView.markedTextRange != nil) {
     return NO;
@@ -717,6 +726,7 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
       rct_enqueueTextInputEditWithRange:NSMakeRange(truncationLocation, text.length - truncationLocation)
                         replacementText:@""];
   return YES;
+#endif // [macOS]
 }
 
 - (void)textInputDidChange
@@ -1138,7 +1148,9 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
   if (_mostRecentEventCount != eventCount) {
     return;
   }
+#if !TARGET_OS_OSX // [macOS]
   [_backedTextInputView rct_invalidatePendingTextInputEdit];
+#endif // [macOS]
   _comingFromJS = YES;
   if (value && ![value isEqualToString:_backedTextInputView.attributedText.string]) {
     NSAttributedString *attributedString =
