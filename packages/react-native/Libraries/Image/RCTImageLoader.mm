@@ -320,7 +320,7 @@ static RCTPlatformImage *RCTResizeImageIfNeeded(RCTPlatformImage *image, CGSize 
  * The fallback key must stay in sync with the one used by
  * prefetchImageWithMetadata:queryRootName:rootTag:resolve:reject:.
  */
-static UIImage *RCTCachedImageForURL(
+static RCTPlatformImage *RCTCachedImageForURL( // [macOS]
     id<RCTImageCache> imageCache,
     NSString *urlString,
     CGSize size,
@@ -328,7 +328,7 @@ static UIImage *RCTCachedImageForURL(
     BOOL clipped,
     RCTResizeMode resizeMode)
 {
-  UIImage *image = [imageCache imageForUrl:urlString size:size scale:scale resizeMode:resizeMode];
+  RCTPlatformImage *image = [imageCache imageForUrl:urlString size:size scale:scale resizeMode:resizeMode]; // [macOS]
   if (image != nil) {
     return image;
   }
