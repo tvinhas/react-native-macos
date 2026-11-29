@@ -616,7 +616,7 @@ RCT_EXPORT_MODULE()
 
 - (void)updateStats
 {
-
+#if !TARGET_OS_OSX // [macOS]
   // Ensure the container always stays on top of newly added views
   if ([_container.superview.subviews lastObject] != _container) {
     [_container.superview bringSubviewToFront:_container];
@@ -634,20 +634,9 @@ RCT_EXPORT_MODULE()
     }
   });
 #else // [macOS
-  NSDictionary<NSNumber *, NSView *> *views = [_bridge.uiManager valueForKey:@"viewRegistry"];
-  NSUInteger viewCount = views.count;
-  NSUInteger visibleViewCount = 0;
-  for (NSView *view in views.allValues) {
-    if (view.window || view.superview.window) {
-      visibleViewCount++;
-    }
-  }
-
   double mem = (double)RCTGetResidentMemorySize() / 1024 / 1024;
   self.memory.text = [NSString stringWithFormat:@"RAM\n%.1lfMB", mem];
   self.heap.text = [NSString stringWithFormat:@"JSC\n%.1lfMB", (double)_heapSize / 1024];
-  self.views.text =
-      [NSString stringWithFormat:@"Views\n%lu/%lu", (unsigned long)visibleViewCount, (unsigned long)viewCount];
 
   __weak __typeof__(self) weakSelf = self;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
