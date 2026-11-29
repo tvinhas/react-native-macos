@@ -120,8 +120,13 @@ class PendingTextInputEditCoordinator final {
 
     PendingTextInputEdit edit = std::move(*_pendingEdit);
     _pendingEdit.reset();
+#if !TARGET_OS_OSX // [macOS]
     if (backedTextInputView == nil || !isEditable || backedTextInputView.markedTextRange != nil ||
         edit.backingViewGeneration != _backingViewGeneration) {
+#else // [macOS
+    if (backedTextInputView == nil || !isEditable ||
+        edit.backingViewGeneration != _backingViewGeneration) {
+#endif // macOS]
       return NO;
     }
     if (edit.nativeEditRevision != _nativeEditRevision &&
