@@ -858,6 +858,7 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 #endif // [macOS]
 
 #pragma mark - Utility Methods
+#if !TARGET_OS_OSX // [macOS]
 
 - (nullable UIScrollView *)nearestScrollableAncestor
 {
@@ -868,5 +869,6 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
   }
   return nil;
 }
+#endif // [macOS]
 
 @end
