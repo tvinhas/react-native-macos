@@ -36,6 +36,9 @@ static void *AccessibilityVoiceOverChangeContext = &AccessibilityVoiceOverChange
 // the new symbols even though they pass the version availability check.
 static BOOL RCTIsShowBordersEnabled()
 {
+#if TARGET_OS_OSX // [macOS]
+  return NO;
+#else // [macOS]
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260100
   if (@available(iOS 26.1, *)) {
     if (AXShowBordersEnabled != nullptr && &AXShowBordersEnabledStatusDidChangeNotification != nullptr) {
@@ -47,10 +50,14 @@ static BOOL RCTIsShowBordersEnabled()
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
   return UIAccessibilityButtonShapesEnabled();
 #pragma clang diagnostic pop
+#endif // [macOS]
 }
 
 static NSNotificationName RCTShowBordersStatusDidChangeNotification()
 {
+#if TARGET_OS_OSX // [macOS]
+  return nil;
+#else // [macOS]
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260100
   if (@available(iOS 26.1, *)) {
     if (AXShowBordersEnabled != nullptr && &AXShowBordersEnabledStatusDidChangeNotification != nullptr) {
@@ -62,6 +69,7 @@ static NSNotificationName RCTShowBordersStatusDidChangeNotification()
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
   return UIAccessibilityButtonShapesEnabledStatusDidChangeNotification;
 #pragma clang diagnostic pop
+#endif // [macOS]
 }
 
 @implementation RCTAccessibilityManager
