@@ -1,6 +1,6 @@
 {
   "name": "react-native-macos",
-  "version": "0.88.1",
+  "version": "0.88.1-tvinhas",
   "description": "A framework for building native apps using React",
   "license": "MIT",
   "repository": {
@@ -156,7 +156,7 @@
     }
   },
   "dependencies": {
-    "@react-native-macos/virtualized-lists": "workspace:*",
+    "@react-native-macos/virtualized-lists": "0.88.1-tvinhas",
     "@react-native/asset-utils": "0.88.1",
     "@react-native/codegen": "0.88.1",
     "@react-native/community-cli-plugin": "0.88.1",
