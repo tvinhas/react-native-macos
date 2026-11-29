@@ -91,6 +91,7 @@
   return RCTStatusBarAppearance.updateAnimation;
 }
 #endif // [visionOS]
+#endif // !TARGET_OS_TV
 
 - (void)viewDidDisappear:(BOOL)animated
 {
