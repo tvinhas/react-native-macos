@@ -198,8 +198,8 @@ static NSAccessibilityRole RCTAccessibilityRoleFromString(NSString *role, BOOL u
 // `accessibilityRole`, and the element's default role is used when neither is set.
 static NSAccessibilityRole RCTAccessibilityRoleFromViewProps(const ViewProps &props, NSView *element)
 {
-  if (props.role != Role::None) {
-    return RCTAccessibilityRoleFromString(RCTNSStringFromString(toString(props.role)), YES);
+  if (props.role.has_value() && *props.role != Role::None) {
+    return RCTAccessibilityRoleFromString(RCTNSStringFromString(toString(*props.role)), YES);
   }
   if (!props.accessibilityRole.empty()) {
     return RCTAccessibilityRoleFromString(RCTNSStringFromString(props.accessibilityRole), NO);
@@ -483,7 +483,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
   } else {
     // This getter can migrate children from a recycled clipping container.
     // Reconcile before reading superview, even when assertions are disabled.
-    [[maybe_unused]] UIView *containerView = self.currentContainerView;
+    [[maybe_unused]] RCTUIView *containerView = self.currentContainerView; // [macOS]
     RCTAssert(
         childComponentView.superview != nil,
         @"Attempt to unmount a view which is not mounted. (parent: %@, child: %@, index: %@)",
@@ -1136,12 +1136,21 @@ static BOOL RCTEdgeInsetsEqualWithThreshold(UIEdgeInsets lhs, UIEdgeInsets rhs, 
 
   UIEdgeInsets insets = self.safeAreaInsets;
   NSValue *lastSentSafeAreaInsets = [self _lastSentSafeAreaInsets];
+#if !TARGET_OS_OSX // [macOS]
   if (lastSentSafeAreaInsets != nil &&
       RCTEdgeInsetsEqualWithThreshold(insets, lastSentSafeAreaInsets.UIEdgeInsetsValue, 1.0 / RCTScreenScale())) {
     return;
   }
 
   [self _setLastSentSafeAreaInsets:[NSValue valueWithUIEdgeInsets:insets]];
+#else // [macOS
+  if (lastSentSafeAreaInsets != nil &&
+      RCTEdgeInsetsEqualWithThreshold(insets, lastSentSafeAreaInsets.edgeInsetsValue, 1.0 / RCTScreenScale())) {
+    return;
+  }
+
+  [self _setLastSentSafeAreaInsets:[NSValue valueWithEdgeInsets:insets]];
+#endif // macOS]
 
   static_cast<const ViewEventEmitter &>(*_eventEmitter)
       .onSafeAreaInsetsChange(
