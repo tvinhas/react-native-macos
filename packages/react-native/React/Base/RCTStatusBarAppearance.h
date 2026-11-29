@@ -7,10 +7,9 @@
 
 #import <TargetConditionals.h> // [macOS]
 
-#if TARGET_OS_IOS // [macOS] [visionOS]
+#if TARGET_OS_IOS && !TARGET_OS_TV // [macOS] [visionOS]
 #import <UIKit/UIKit.h>
 
-#if !TARGET_OS_TV
 NS_ASSUME_NONNULL_BEGIN
 
 /**
