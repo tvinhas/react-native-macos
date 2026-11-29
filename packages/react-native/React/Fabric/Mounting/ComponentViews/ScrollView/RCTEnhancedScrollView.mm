@@ -149,6 +149,7 @@
   [self applyContentInsetPreservingExternalInsets:YES];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)adjustedContentInsetDidChange
 {
   [super adjustedContentInsetDidChange];
@@ -156,6 +157,7 @@
     [self applyContentInsetPreservingExternalInsets:YES];
   }
 }
+#endif // [macOS]
 
 /*
  * Cancels UIKit's safe area inset across the scrollable axis while the content is padded for it. Only this
@@ -163,6 +165,11 @@
  */
 - (void)applyContentInsetPreservingExternalInsets:(BOOL)preserveExternalInsets
 {
+#if TARGET_OS_OSX // [macOS]
+  if (!preserveExternalInsets && !UIEdgeInsetsEqualToEdgeInsets(_baseContentInset, self.contentInset)) {
+    self.contentInset = _baseContentInset;
+  }
+#else // [macOS]
   UIEdgeInsets current = self.contentInset;
   UIEdgeInsets adjustment = UIEdgeInsetsZero;
   if (_padsContentForSafeArea) {
@@ -201,6 +208,7 @@
   if (!CGPointEqualToPoint(contentOffset, self.contentOffset)) {
     self.contentOffset = contentOffset;
   }
+#endif // [macOS]
 }
 
 - (void)setContentOffset:(CGPoint)contentOffset
