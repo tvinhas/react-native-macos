@@ -48,6 +48,7 @@ BOOL PendingTextInputEdit::apply(id<RCTBackedTextInputViewProtocol> backedTextIn
   NSMutableString *expectedText = [currentText mutableCopy];
   [expectedText replaceCharactersInRange:range withString:replacementText];
 
+#if !TARGET_OS_OSX // [macOS]
   UITextPosition *startPosition = [backedTextInputView positionFromPosition:backedTextInputView.beginningOfDocument
                                                                      offset:static_cast<NSInteger>(range.location)];
   UITextPosition *endPosition = [backedTextInputView positionFromPosition:backedTextInputView.beginningOfDocument
@@ -75,6 +76,15 @@ BOOL PendingTextInputEdit::apply(id<RCTBackedTextInputViewProtocol> backedTextIn
       [backedTextInputView setSelectedTextRange:caretRange notifyDelegate:YES];
     }
   }
+#else // [macOS
+  NSMutableAttributedString *updatedAttributedText = [backedTextInputView.attributedText mutableCopy];
+  if (updatedAttributedText == nil) {
+    return NO;
+  }
+  [updatedAttributedText replaceCharactersInRange:range withString:replacementText];
+  backedTextInputView.attributedText = updatedAttributedText;
+  [backedTextInputView setSelectedTextRange:NSMakeRange(caretOffset, 0) notifyDelegate:YES];
+#endif // macOS]
   return YES;
 }
 
