@@ -88,9 +88,6 @@ static vm_size_t RCTGetResidentMemorySize(void)
 #endif // macOS]
 @property (nonatomic, strong, readonly) RCTUILabel *memory; // [macOS]
 @property (nonatomic, strong, readonly) RCTUILabel *heap; // [macOS]
-#if !TARGET_OS_OSX // [macOS]
-@property (nonatomic, strong, readonly) UITableView *metrics;
-#endif // [macOS]
 @property (nonatomic, strong, readonly) RCTFPSGraph *jsGraph;
 @property (nonatomic, strong, readonly) RCTFPSGraph *uiGraph;
 @property (nonatomic, strong, readonly) RCTUILabel *jsGraphLabel; // [macOS]
@@ -104,10 +101,6 @@ static vm_size_t RCTGetResidentMemorySize(void)
 #endif
   RCTPlatformPanGestureRecognizer *_gestureRecognizer; // [macOS]
   RCTPlatformView *_container; // [macOS]
-  RCTUILabel *_memory; // [macOS]
-  RCTUILabel *_heap; // [macOS]
-  RCTUILabel *_uiGraphLabel; // [macOS]
-  RCTUILabel *_jsGraphLabel; // [macOS]
 #if !TARGET_OS_OSX // [macOS]
   UITableView *_metrics;
 #else // [macOS
@@ -117,7 +110,6 @@ static vm_size_t RCTGetResidentMemorySize(void)
 #endif // macOS]
   RCTUILabel *_memory; // [macOS]
   RCTUILabel *_heap; // [macOS]
-  RCTUILabel *_views; // [macOS]
   RCTUILabel *_uiGraphLabel; // [macOS]
   RCTUILabel *_jsGraphLabel; // [macOS]
 
@@ -166,7 +158,7 @@ RCT_EXPORT_MODULE()
 {
   if (_devMenuItem == nullptr) {
     __weak __typeof__(self) weakSelf = self;
-    __weak RCTDevSettings *devSettings = [[self bridge] devSettings]; // [macOS]
+    __weak RCTDevSettings *devSettings = [self->_moduleRegistry moduleForName:"DevSettings"];
     if (devSettings.isPerfMonitorShown) {
       [weakSelf show];
     }
@@ -238,7 +230,7 @@ RCT_EXPORT_MODULE()
 #if !TARGET_OS_OSX // [macOS]
     _uiGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(90, 14, 40, 30) color:[RCTPlatformColor lightGrayColor]];
 #else // [macOS
-    _uiGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(175, 14, 46, 30) color:[RCTPlatformColor lightGrayColor]];
+    _uiGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(123, 14, 46, 30) color:[RCTPlatformColor lightGrayColor]];
     _uiGraph.autoresizingMask = NSViewMinYMargin;
 #endif // macOS]
   }
@@ -251,7 +243,7 @@ RCT_EXPORT_MODULE()
 #if !TARGET_OS_OSX // [macOS]
     _jsGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(134, 14, 40, 30) color:[RCTPlatformColor lightGrayColor]];
 #else // [macOS
-    _jsGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(226, 14, 46, 30) color:[RCTPlatformColor lightGrayColor]];
+    _jsGraph = [[RCTFPSGraph alloc] initWithFrame:CGRectMake(174, 14, 46, 30) color:[RCTPlatformColor lightGrayColor]];
     _jsGraph.autoresizingMask = NSViewMinYMargin;
 #endif // macOS]
   }
@@ -264,7 +256,7 @@ RCT_EXPORT_MODULE()
 #if !TARGET_OS_OSX // [macOS]
     _uiGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(90, 3, 40, 10)];
 #else // [macOS
-    _uiGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(175, 3, 46, 12)];
+    _uiGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(123, 3, 46, 12)];
     _uiGraphLabel.autoresizingMask = NSViewMinYMargin;
 #endif // macOS]
     _uiGraphLabel.font = [UIFont systemFontOfSize:11];
@@ -281,7 +273,7 @@ RCT_EXPORT_MODULE()
 #if !TARGET_OS_OSX // [macOS]
     _jsGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(134, 3, 38, 10)];
 #else // [macOS
-    _jsGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(226, 3, 46, 12)];
+    _jsGraphLabel = [[RCTUILabel alloc] initWithFrame:CGRectMake(174, 3, 46, 12)];
     _jsGraphLabel.autoresizingMask = NSViewMinYMargin;
 #endif // macOS]
     _jsGraphLabel.font = [UIFont systemFontOfSize:11];
@@ -295,17 +287,21 @@ RCT_EXPORT_MODULE()
 #if !TARGET_OS_OSX // [macOS]
 - (RCTPlatformView *)container // [macOS]
 {
-  if (!_container) {
+  if (_container == nullptr) {
     UIEdgeInsets safeInsets = RCTKeyWindow().safeAreaInsets;
 
     _container =
-        [[RCTPlatformView alloc] initWithFrame:CGRectMake(safeInsets.left, safeInsets.top, 180, RCTPerfMonitorBarHeight)]; // [macOS]
+        [[RCTPlatformView alloc] initWithFrame:CGRectMake(safeInsets.left, safeInsets.top, 136, RCTPerfMonitorBarHeight)]; // [macOS]
     _container.layer.borderWidth = 2;
     _container.layer.borderColor = [UIColor lightGrayColor].CGColor;
     [_container addGestureRecognizer:self.gestureRecognizer];
     [_container addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap)]];
 
+#if TARGET_OS_TV
+    _container.backgroundColor = [UIColor whiteColor];
+#else
     _container.backgroundColor = [UIColor systemBackgroundColor];
+#endif
   }
 
   return _container;
@@ -390,7 +386,7 @@ RCT_EXPORT_MODULE()
 - (NSWindow *)containerWindow
 {
   if (!_containerWindow) {
-    CGFloat windowWidth = 300;
+    CGFloat windowWidth = 248;
     // Initial frame - will be repositioned when attached to parent
     NSRect frame = NSMakeRect(0, 0, windowWidth, RCTPerfMonitorBarHeight);
     _containerWindow = [[NSWindow alloc] initWithContentRect:frame
@@ -468,7 +464,6 @@ RCT_EXPORT_MODULE()
 
   [self.container addSubview:self.memory];
   [self.container addSubview:self.heap];
-  [self.container addSubview:self.views];
   [self.container addSubview:self.uiGraph];
   [self.container addSubview:self.uiGraphLabel];
   [self.container addSubview:self.jsGraph];
@@ -501,12 +496,12 @@ RCT_EXPORT_MODULE()
   _uiDisplayLink = [RCTPlatformDisplayLink displayLinkWithTarget:self selector:@selector(threadUpdate:)];
   [_uiDisplayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 
-  [_bridge
-      dispatchBlock:^{
-        self->_jsDisplayLink = [RCTPlatformDisplayLink displayLinkWithTarget:self selector:@selector(threadUpdate:)];
-        [self->_jsDisplayLink addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
-      }
-              queue:RCTJSThread];
+  if (_dispatchToJSThread != nullptr) {
+    _dispatchToJSThread(^{
+      self->_jsDisplayLink = [RCTPlatformDisplayLink displayLinkWithTarget:self selector:@selector(threadUpdate:)];
+      [self->_jsDisplayLink addToRunLoop:[NSRunLoop currentRunLoop] forMode:NSRunLoopCommonModes];
+    });
+  }
 }
 
 - (void)hide
