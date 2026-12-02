@@ -477,6 +477,11 @@ RCT_EXPORT_MODULE()
 
   // Attach to the key window
   NSWindow *parentWindow = RCTKeyWindow();
+  // The dev menu is a sheet and calls this while the sheet is still key: attach to
+  // the window the sheet belongs to, or the monitor closes along with the sheet.
+  if (parentWindow.sheetParent != nil) {
+    parentWindow = parentWindow.sheetParent;
+  }
   if (parentWindow) {
     // Position at top-left of parent window's content area
     NSRect parentFrame = parentWindow.frame;
