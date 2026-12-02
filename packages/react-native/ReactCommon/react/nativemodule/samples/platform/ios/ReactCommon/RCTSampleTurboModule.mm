@@ -14,7 +14,7 @@
 #import <React/RCTInitializing.h>
 #import <React/RCTUtils.h>
 #import <ReactCommon/RCTTurboModuleWithJSIBindings.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #include <span>
 
@@ -38,9 +38,18 @@ RCT_EXPORT_MODULE()
 
 - (void)initialize
 {
+#if !TARGET_OS_OSX // [macOS]
+#if !TARGET_OS_VISION // [visionOS]
   // ast-grep-ignore: common/objcpp/no-uiscreen-mainscreen
   UIScreen *mainScreen = UIScreen.mainScreen;
   CGSize screenSize = mainScreen.bounds.size;
+#else // [visionOS
+  CGSize screenSize = CGSizeZero;
+#endif // visionOS]
+#else // [macOS
+  NSScreen *mainScreen = NSScreen.mainScreen;
+  CGSize screenSize = mainScreen.frame.size;
+#endif // macOS]
 
   _constants = facebook::react::typedConstants<JS::NativeSampleTurboModule::Constants>({
       .const1 = YES,
