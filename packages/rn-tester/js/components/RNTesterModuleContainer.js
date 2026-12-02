@@ -39,7 +39,15 @@ export default function RNTesterModuleContainer(props: Props): React.Node {
   const renderExample = (e: $FlowFixMe, i: $FlowFixMe) => {
     // Filter platform-specific es
     const {title, description, platform, render: ExampleComponent} = e;
-    if (platform != null && Platform.OS !== platform) {
+    // [macOS examples can target several platforms, e.g. ['ios', 'macos']
+    if (
+      platform != null &&
+      (Array.isArray(platform)
+        ? !platform.includes(Platform.OS)
+        : // $FlowFixMe[invalid-compare] `e` is untyped, so Flow refines the non-array case to empty
+          Platform.OS !== platform)
+    ) {
+      // macOS]
       return null;
     }
     return module.showIndividualExamples === true ? (
