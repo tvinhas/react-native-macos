@@ -644,17 +644,7 @@ RCT_EXPORT_MODULE()
   if ([((RCTDevSettings *)[_moduleRegistry moduleForName:"DevSettings"]) isSecondaryClickToShowDevMenuEnabled]) {
     NSMenu *menu = [NSMenu new];
 
-    NSString *devMenuType = [self.bridge isKindOfClass:RCTBridge.class] ? @"Bridge" : @"Bridgeless";
-    NSString *devMenuTitle = [NSString stringWithFormat:@"React Native Dev Menu (%@)", devMenuType];
-
-    NSMenuItem *titleItem = [NSMenuItem sectionHeaderWithTitle:devMenuTitle];
-    if (@available(macOS 14.4, *)) {
-      NSString *bridgeDescription = _bridge.bridgeDescription;
-      NSString *description =
-      bridgeDescription.length > 0 ? [NSString stringWithFormat:@"Running %@", bridgeDescription] : nil;
-      [titleItem setSubtitle:description];
-    }
-    [menu addItem:titleItem];
+    [menu addItem:[NSMenuItem sectionHeaderWithTitle:@"React Native Dev Menu"]];
 
     NSArray<RCTDevMenuItem *> *items = [self _menuItemsToPresent];
     for (RCTDevMenuItem *item in items) {
@@ -679,7 +669,8 @@ RCT_EXPORT_MODULE()
 
 - (void)setSecondaryClickToShow:(BOOL)secondaryClickToShow
 {
-  _bridge.devSettings.isSecondaryClickToShowDevMenuEnabled = secondaryClickToShow;
+  ((RCTDevSettings *)[_moduleRegistry moduleForName:"DevSettings"]).isSecondaryClickToShowDevMenuEnabled =
+      secondaryClickToShow;
 }
 #endif // macOS]
 
