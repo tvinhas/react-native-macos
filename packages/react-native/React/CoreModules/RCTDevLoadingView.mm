@@ -70,11 +70,17 @@ RCT_EXPORT_MODULE()
     self->_invalidated = YES;
     // The delayed message retains this module, so dealloc cannot cancel it when the host is invalidated.
     [self clearInitialMessageDelay];
+#if !TARGET_OS_OSX // [macOS]
     self->_window.hidden = YES;
+#else // [macOS
+    [self->_window orderOut:nil];
+#endif // macOS]
     self->_window = nil;
     self->_container = nil;
     self->_label = nil;
+#if !TARGET_OS_OSX // [macOS]
     self->_dismissButton = nil;
+#endif // [macOS]
   });
 }
 
