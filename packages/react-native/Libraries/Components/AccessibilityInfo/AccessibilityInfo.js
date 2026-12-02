@@ -335,8 +335,11 @@ const AccessibilityInfo = {
       return Promise.resolve(false);
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS?.getCurrentShowBordersState != null) {
-          NativeAccessibilityManagerIOS.getCurrentShowBordersState(
+        if (
+          NativeAccessibilityManagerApple?.getCurrentShowBordersState != null // [macOS]
+        ) {
+          // [macOS]
+          NativeAccessibilityManagerApple.getCurrentShowBordersState(
             resolve,
             reject,
           );
