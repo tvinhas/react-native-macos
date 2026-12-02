@@ -21,6 +21,12 @@ end
 
 prepare_react_native_project!
 
+# [macOS
+# add_dependency() reads this while evaluating podspecs to generate
+# per-platform framework header search paths for this multi-platform workspace.
+$RN_PLATFORMS = %w[iOS macOS visionOS]
+# macOS]
+
 # RN-Tester builds with the C++ stable API enforced. Run `RN_STRICT_API=0 pod install` to opt out.
 ENV['RN_STRICT_API'] ||= '1'
 
@@ -54,7 +60,11 @@ def pods(target_name, options = {})
   # RNTester native modules and components
   pod 'ScreenshotManager', :path => "NativeModuleExample"
   pod 'MyNativeView', :path => "NativeComponentExample"
+  # [macOS RNTesterTabsIOS wraps UITabBarController; macOS RNTester uses the JS tabs.
+  unless target_name.start_with?('RNTester-macOS')
+  # macOS]
   pod 'RNTesterTabsIOS', :path => "RNTesterTabsIOS"
+  end # [macOS]
   pod 'NativeCxxModuleExample', :path => "NativeCxxModuleExample"
 end
 
@@ -67,6 +77,46 @@ target 'RNTesterUnitTests' do
   pod 'OCMock', '~> 3.9.1'
 end
 
+# [macOS
+target 'RNTester-macOS' do
+  platform :macos, min_macos_version_supported
+  pods('RNTester-macOS')
+end
+
+target 'RNTester-macOSUnitTests' do
+  platform :macos, min_macos_version_supported
+  pods('RNTester-macOSUnitTests')
+  pod 'OCMock', '~> 3.9.1'
+end
+# macOS]
+
+# [visionOS
+target 'RNTester-visionOS' do
+  platform :visionos, min_visionos_version_supported
+  pods('RNTester-visionOS')
+end
+# visionOS]
+
 post_install do |installer|
   react_native_post_install(installer, @prefix_path, :mac_catalyst_enabled => false)
+
+  # [macOS
+  # Disambiguate same-named per-platform framework targets. Without
+  # SUPPORTED_PLATFORMS, Xcode can pull multiple Hermes targets into one build
+  # and their script phases declare duplicate outputs.
+  if USE_FRAMEWORKS
+    supported_platforms_by_sdk = {
+      "iphoneos" => "iphoneos iphonesimulator",
+      "macosx" => "macosx",
+      "xros" => "xros xrsimulator",
+    }
+    installer.pods_project.native_targets.each do |target|
+      target.build_configurations.each do |config|
+        supported_platforms = supported_platforms_by_sdk[config.build_settings["SDKROOT"]]
+        config.build_settings["SUPPORTED_PLATFORMS"] = supported_platforms if supported_platforms
+      end
+    end
+    installer.pods_project.save
+  end
+  # macOS]
 end
