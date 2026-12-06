@@ -1337,7 +1337,11 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
   }
   NSAttributedString *attributedString = _backedTextInputView.attributedText;
   auto data = _state->getData();
-  _lastStringStateWasUpdatedWith = attributedString;
+  // [macOS] A snapshot, not the view's own string: on macOS `attributedText` is the NSTextView's live
+  // (mutable) text storage, so keeping it here made every later "did the text change?" check compare the
+  // storage with itself. After a selection change set `_ignoreNextTextInputCall`, a paste that replaced
+  // the whole text was then taken as already sent and never reached JS (onChangeText not called).
+  _lastStringStateWasUpdatedWith = [attributedString copy];
   data.attributedStringBox = RCTAttributedStringBoxFromNSAttributedString(attributedString);
   _mostRecentEventCount += _comingFromJS ? 0 : 1;
   data.mostRecentEventCount = _mostRecentEventCount;

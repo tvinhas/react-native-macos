@@ -683,7 +683,7 @@ static void *TextFieldSelectionObservingContext = &TextFieldSelectionObservingCo
 #endif
   if (_pendingEditCoordinator.drain(backedTextInputView, isEditable)) {
     [self textViewDidChange:backedTextInputView];
-    _lastStringStateWasUpdatedWith = backedTextInputView.attributedText;
+    _lastStringStateWasUpdatedWith = [backedTextInputView.attributedText copy]; // [macOS] a snapshot, not the live text storage
     [self textViewProbablyDidChangeSelection];
   }
 }
