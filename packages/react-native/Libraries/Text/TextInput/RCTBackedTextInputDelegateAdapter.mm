@@ -455,7 +455,10 @@ static void *TextFieldSelectionObservingContext = &TextFieldSelectionObservingCo
   // enter/return
   if (commandSelector == @selector(insertNewline:) || commandSelector == @selector(insertNewlineIgnoringFieldEditor:)) {
     [self textFieldDidEndEditingOnExit];
-    if ([textInputDelegate textInputShouldSubmitOnReturn]) {
+    // `submitBehavior="submit"` sends the event and keeps the keyboard in the
+    // field; only `blurAndSubmit` leaves it, as on iOS.
+    [textInputDelegate textInputShouldSubmitOnReturn];
+    if ([textInputDelegate textInputShouldReturn]) {
       [[_backedTextInputView window] makeFirstResponder:nil];
     }
     commandHandled = YES;
@@ -769,7 +772,10 @@ static void *TextFieldSelectionObservingContext = &TextFieldSelectionObservingCo
   // enter/return
   if ((commandSelector == @selector(insertNewline:) || commandSelector == @selector(insertNewlineIgnoringFieldEditor:))) {
     if ([textInputDelegate textInputShouldSubmitOnReturn]) {
-      [_backedTextInputView.window makeFirstResponder:nil];
+      // `submit` keeps the keyboard in the field, `blurAndSubmit` leaves it.
+      if ([textInputDelegate textInputShouldReturn]) {
+        [_backedTextInputView.window makeFirstResponder:nil];
+      }
       commandHandled = YES;
     }
     //backspace
