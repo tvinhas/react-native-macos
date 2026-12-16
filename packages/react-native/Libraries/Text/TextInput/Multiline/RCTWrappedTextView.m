@@ -175,6 +175,18 @@
   if (needsResize) {
     _forwardingTextView.frame = textFrame;
   }
+  [self pinTextToTopIfNotScrolling];
+}
+
+// The text view starts in an empty box, already one line tall, and autoresizing
+// from there leaves it 14pt above the box. The clip view hides that by
+// scrolling to -14. With `scrollEnabled={false}` it stays at 0, and the top of
+// the text was cut off.
+- (void)pinTextToTopIfNotScrolling
+{
+  if (!_scrollView.isScrollEnabled && !NSEqualPoints(_forwardingTextView.frame.origin, NSZeroPoint)) {
+    [_forwardingTextView setFrameOrigin:NSZeroPoint];
+  }
 }
 
 - (BOOL)isFlipped
@@ -261,7 +273,12 @@
 #if TARGET_OS_OSX // [macOS
 - (void)scrollViewDidScroll:(NSNotification *)notification
 {
-  [self.textInputDelegate scrollViewDidScroll:_scrollView];
+  // Until a TextInput takes over, this view is its own delegate (see
+  // initWithFrame:), and telling it would call this method again, forever.
+  id<RCTBackedTextInputDelegate> delegate = self.textInputDelegate;
+  if (delegate != (id)self) {
+    [delegate scrollViewDidScroll:_scrollView];
+  }
 }
 #endif // macOS]
 
@@ -274,6 +291,7 @@
 {
   _scrollView.scrollEnabled = scrollEnabled;
   [_clipView setConstrainScrolling:!scrollEnabled];
+  [self pinTextToTopIfNotScrolling];
 }
 
 - (BOOL)shouldShowVerticalScrollbar
