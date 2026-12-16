@@ -352,7 +352,9 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
 #if TARGET_OS_OSX // [macOS
   if (_selectableTextView) {
-    _selectableTextView.frame = self.bounds;
+    // The content frame, as updateSelectableTextStorage sets it: with the whole
+    // bounds, padding and border were ignored and the text sat in the corner.
+    _selectableTextView.frame = RCTCGRectFromRect(_layoutMetrics.getContentFrame());
     return;
   }
 #endif // macOS]
