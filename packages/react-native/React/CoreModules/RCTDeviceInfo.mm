@@ -117,7 +117,7 @@ RCT_EXPORT_MODULE()
   // often none: an app usually makes its window key after starting React Native. Observe every
   // window's resize instead, so the dimensions follow the window whenever it is resized.
   [[NSNotificationCenter defaultCenter] addObserver:self
-                                           selector:@selector(interfaceFrameDidChange)
+                                           selector:@selector(windowDidResize:)
                                                name:NSWindowDidResizeNotification
                                              object:nil];
 #endif // macOS]
@@ -200,17 +200,28 @@ static BOOL RCTIsIPhoneNotched()
 
 
 #if TARGET_OS_OSX // [macOS
+// The key window can be a panel, an alert, a sheet or the Help menu's search field, whose size isn't
+// the app's.
+static BOOL RCTIsDimensionsWindow(NSWindow *window)
+{
+  return window != nil && window.isVisible && window.level == NSNormalWindowLevel &&
+      ![window isKindOfClass:[NSPanel class]] && window.sheetParent == nil;
+}
+
 // The window whose size is reported. While the app is in the background no window is key or
 // main, though the app's window is still on screen: fall back to the frontmost visible window
 // that is not a panel, rather than to the screen.
 static NSWindow *RCTDimensionsWindow(void)
 {
-  NSWindow *window = RCTKeyWindow() ?: NSApp.mainWindow;
-  if (window != nil) {
-    return window;
+  NSWindow *keyWindow = RCTKeyWindow();
+  if (RCTIsDimensionsWindow(keyWindow)) {
+    return keyWindow;
+  }
+  if (RCTIsDimensionsWindow(NSApp.mainWindow)) {
+    return NSApp.mainWindow;
   }
   for (NSWindow *candidate in NSApp.orderedWindows) {
-    if (candidate.isVisible && ![candidate isKindOfClass:[NSPanel class]]) {
+    if (RCTIsDimensionsWindow(candidate)) {
       return candidate;
     }
   }
@@ -374,8 +385,23 @@ static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
   });
 }
 
+#if TARGET_OS_OSX // [macOS
+- (void)windowDidResize:(NSNotification *)notification
+{
+  if (RCTIsDimensionsWindow(notification.object)) {
+    [self interfaceFrameDidChange];
+  }
+}
+#endif // macOS]
+
 - (void)_interfaceFrameDidChange
 {
+#if TARGET_OS_OSX // [macOS
+  // With no app window to measure, the screen's size would be reported; keep the last dimensions.
+  if (RCTDimensionsWindow() == nil) {
+    return;
+  }
+#endif // macOS]
   [self invalidateCachedConstants];
   NSDictionary *nextInterfaceDimensions = _constants[@"Dimensions"];
 
