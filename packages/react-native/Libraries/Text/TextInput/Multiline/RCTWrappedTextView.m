@@ -175,16 +175,15 @@
   if (needsResize) {
     _forwardingTextView.frame = textFrame;
   }
-  [self pinTextToTopIfNotScrolling];
+  [self pinTextViewToOrigin];
 }
 
-// The text view starts in an empty box, already one line tall, and autoresizing
-// from there leaves it 14pt above the box. The clip view hides that by
-// scrolling to -14. With `scrollEnabled={false}` it stays at 0, and the top of
-// the text was cut off.
-- (void)pinTextToTopIfNotScrolling
+// AppKit scrolls by moving the clip view's bounds, so the document view stays at the clip view's
+// origin. Autoresizing the text view when this view resizes can move it off that origin, which
+// draws its text above the field, cut off.
+- (void)pinTextViewToOrigin
 {
-  if (!_scrollView.isScrollEnabled && !NSEqualPoints(_forwardingTextView.frame.origin, NSZeroPoint)) {
+  if (!NSEqualPoints(_forwardingTextView.frame.origin, NSZeroPoint)) {
     [_forwardingTextView setFrameOrigin:NSZeroPoint];
   }
 }
@@ -291,7 +290,7 @@
 {
   _scrollView.scrollEnabled = scrollEnabled;
   [_clipView setConstrainScrolling:!scrollEnabled];
-  [self pinTextToTopIfNotScrolling];
+  [self pinTextViewToOrigin];
 }
 
 - (BOOL)shouldShowVerticalScrollbar
@@ -330,6 +329,7 @@
 {
   // RCTUITextView has logic in setTextContainerInset[s] to convert the UIEdgeInsets to a valid NSSize struct
   _forwardingTextView.textContainerInsets = textContainerInsets;
+  [self pinTextViewToOrigin];
 }
 
 #pragma mark -
