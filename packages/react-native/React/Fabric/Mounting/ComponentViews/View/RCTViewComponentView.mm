@@ -2999,10 +2999,9 @@ static void RCTRelayoutLayer(RCTPlatformView *view)
 
 - (void)mouseDown:(NSEvent *)event
 {
-  // Accept mouseDown: the surface's touch handler, a gesture recognizer, has already taken the
-  // press. NSView's default passes it on to an overlapping sibling view beneath the point, and a
-  // text field there starts a tracking loop that consumes the mouseUp, so a button drawn over a
-  // TextInput would never be pressed.
+  if (self.mouseDownCanMoveWindow) {
+    [super mouseDown:event];
+  }
 }
 
 - (void)mouseUp:(NSEvent *)event
