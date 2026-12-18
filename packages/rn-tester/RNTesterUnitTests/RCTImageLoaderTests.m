@@ -7,6 +7,8 @@
 
 #import <XCTest/XCTest.h>
 
+#import <React/RCTUIKit.h> // [macOS]
+
 #import <React/RCTImageLoader.h>
 
 unsigned char blackGIF[] = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00,
@@ -18,7 +20,7 @@ RCTDefineImageURLLoader(RCTImageLoaderTestsURLLoader1) RCTDefineImageURLLoader(R
 
         @interface RCTImageLoaderTestsImageCache : NSObject<RCTImageCache>
 
-@property (nonatomic, strong) UIImage *image;
+@property (nonatomic, strong) RCTPlatformImage *image; // [macOS]
 @property (nonatomic, copy) NSString *URLString;
 @property (nonatomic, assign) CGSize requestedSize;
 @property (nonatomic, assign) BOOL didMissRequestedSize;
@@ -28,7 +30,7 @@ RCTDefineImageURLLoader(RCTImageLoaderTestsURLLoader1) RCTDefineImageURLLoader(R
 
 @implementation RCTImageLoaderTestsImageCache
 
-- (UIImage *)imageForUrl:(NSString *)url size:(CGSize)size scale:(CGFloat)scale resizeMode:(RCTResizeMode)resizeMode
+- (RCTPlatformImage *)imageForUrl:(NSString *)url size:(CGSize)size scale:(CGFloat)scale resizeMode:(RCTResizeMode)resizeMode // [macOS]
 {
   if (![url isEqualToString:self.URLString] || scale != 1 || resizeMode != RCTResizeModeStretch) {
     return nil;
@@ -44,7 +46,7 @@ RCTDefineImageURLLoader(RCTImageLoaderTestsURLLoader1) RCTDefineImageURLLoader(R
   return nil;
 }
 
-- (void)addImageToCache:(__unused UIImage *)image
+- (void)addImageToCache:(__unused RCTPlatformImage *)image // [macOS]
                     URL:(__unused NSString *)url
                    size:(__unused CGSize)size
                   scale:(__unused CGFloat)scale
@@ -64,9 +66,13 @@ RCTDefineImageURLLoader(RCTImageLoaderTestsURLLoader1) RCTDefineImageURLLoader(R
 - (void)testCachedImagePreservesNaturalSizeWhenNotClipped
 {
   CGSize imageSize = CGSizeMake(200, 100);
+#if !TARGET_OS_OSX // [macOS]
   UIGraphicsBeginImageContextWithOptions(imageSize, YES, 1);
-  UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+  RCTPlatformImage *image = UIGraphicsGetImageFromCurrentImageContext();
   UIGraphicsEndImageContext();
+#else // [macOS
+  RCTPlatformImage *image = [[RCTPlatformImage alloc] initWithSize:imageSize];
+#endif // macOS]
 
   RCTImageLoaderTestsImageCache *imageCache = [RCTImageLoaderTestsImageCache new];
   imageCache.image = image;
@@ -91,7 +97,7 @@ RCTDefineImageURLLoader(RCTImageLoaderTestsURLLoader1) RCTDefineImageURLLoader(R
                             resizeMode:RCTResizeModeStretch
                          progressBlock:nil
                       partialLoadBlock:nil
-                       completionBlock:^(NSError *error, UIImage *loadedImage) {
+                       completionBlock:^(NSError *error, RCTPlatformImage *loadedImage) { // [macOS]
                          XCTAssertNil(error);
                          XCTAssertEqualObjects(loadedImage, image);
                          [expectation fulfill];
